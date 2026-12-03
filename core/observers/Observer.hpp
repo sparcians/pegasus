@@ -331,8 +331,11 @@ namespace pegasus
 
         void inspectInitialState_(PegasusState* state);
 
-        // Are the pre-conditions suited to enable the observer
+        // Check conditions to enable the observer
         virtual void enableObserver_(PegasusState*) {}
+
+        // Check conditions to disable the observer
+        virtual void disableObserver_(PegasusState*) {}
 
         virtual void preExecute_(PegasusState*) {}
 

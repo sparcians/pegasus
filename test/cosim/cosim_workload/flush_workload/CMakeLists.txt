@@ -4,7 +4,7 @@ pegasus_add_cosim_test_executable(FlushWorkload_test FlushWorkload_test.cpp)
 
 file (CREATE_LINK ${SIM_BASE}/arch               ${CMAKE_CURRENT_BINARY_DIR}/arch SYMBOLIC)
 file (CREATE_LINK ${SIM_BASE}/mavis/json         ${CMAKE_CURRENT_BINARY_DIR}/mavis_json SYMBOLIC)
-file (CREATE_LINK ${SIM_BASE}/test/sim/workloads ${CMAKE_CURRENT_BINARY_DIR}/workloads SYMBOLIC)
+file (CREATE_LINK ${SIM_BASE}/workloads ${CMAKE_CURRENT_BINARY_DIR}/workloads SYMBOLIC)
 
 # Quick-running tests for "make pegasus_regress"
 file (CREATE_LINK ${SIM_BASE}/test/cosim/cosim_workload/rv64mi-p-csr ${CMAKE_CURRENT_BINARY_DIR}/rv64mi-p-csr SYMBOLIC)
