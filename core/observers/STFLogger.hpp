@@ -39,6 +39,7 @@ namespace pegasus
         stf::STFWriter stf_writer_;
         void postExecute_(PegasusState*) override;
         void enableObserver_(PegasusState* state) override;
+        void disableObserver_(PegasusState* state) override;
 
         template <typename XLEN> void recordRegState_(PegasusState* state);
 

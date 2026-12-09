@@ -3,9 +3,9 @@ project(pegasus_test)
 # This line will make sure pegasus is built before running the tests
 pegasus_regress (pegasus)
 
-file (CREATE_LINK ${PROJECT_SOURCE_DIR}/../../arch                     ${CMAKE_CURRENT_BINARY_DIR}/arch SYMBOLIC)
-file (CREATE_LINK ${PROJECT_SOURCE_DIR}/../../mavis/json               ${CMAKE_CURRENT_BINARY_DIR}/mavis_json SYMBOLIC)
-file (CREATE_LINK ${PROJECT_SOURCE_DIR}/workloads                      ${CMAKE_CURRENT_BINARY_DIR}/workloads SYMBOLIC)
+file (CREATE_LINK ${SIM_BASE}/arch       ${CMAKE_CURRENT_BINARY_DIR}/arch SYMBOLIC)
+file (CREATE_LINK ${SIM_BASE}/mavis/json ${CMAKE_CURRENT_BINARY_DIR}/mavis_json SYMBOLIC)
+file (CREATE_LINK ${SIM_BASE}/workloads  ${CMAKE_CURRENT_BINARY_DIR}/workloads SYMBOLIC)
 
 # Supported architectures
 pegasus_named_test(pegasus_rva23_test pegasus --arch rva23 --no-run)
@@ -27,7 +27,7 @@ set (LINUX_ARCH_SETUP --reg "core0.hart0.sp 0x0000003ffffff000"
 
 set (SYSCALL_LOG -l top syscall ${CMAKE_CURRENT_BINARY_DIR}/syscall.log -l top inst ${CMAKE_CURRENT_BINARY_DIR}/inst.log)
 
-set (TEST_TEXT_FILE ${PROJECT_SOURCE_DIR}/../elfs/linux/syscall_test/test_text.txt)
+set (TEST_TEXT_FILE ${SIM_BASE}/workloads/linux/syscall_test/test_text.txt)
 pegasus_named_test(pegasus_dhry_test pegasus ${LINUX_ARCH_SETUP} workloads/rv64_dhry.elf)
 pegasus_named_test(pegasus_fstatat_test pegasus ${LINUX_ARCH_SETUP} "workloads/fstatat_test.elf ${TEST_TEXT_FILE} 0" )
 pegasus_named_test(pegasus_syscall_test pegasus ${LINUX_ARCH_SETUP} "workloads/syscall_test.elf ${TEST_TEXT_FILE}" )

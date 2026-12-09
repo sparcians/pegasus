@@ -335,7 +335,7 @@ namespace pegasus
         const PegasusInstPtr & inst = state->getCurrentInst();
         if (inst)
         {
-            if (not enabled_)
+            if (enabled_ == false)
             {
                 // See if we should enable tracing
                 sparta_assert(
@@ -348,7 +348,15 @@ namespace pegasus
                     enabled_ = true;
                 }
             }
-            else
+        }
+    }
+
+    void STFLogger::disableObserver_(PegasusState* state)
+    {
+        const PegasusInstPtr & inst = state->getCurrentInst();
+        if (inst)
+        {
+            if (enabled_ && use_trace_points_)
             {
                 if (inst->getOpcode() == STF_STOP_TRACE)
                 {

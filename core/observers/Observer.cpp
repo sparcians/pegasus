@@ -11,8 +11,6 @@ namespace pegasus
     {
         reset_();
 
-        enableObserver_(state);
-
         inspectInitialState_(state);
 
         // Subclass impl
@@ -42,6 +40,9 @@ namespace pegasus
     {
         if (not enabled_)
         {
+            // Check conditions to enable observer
+            enableObserver_(state);
+
             return;
         }
 
@@ -82,6 +83,9 @@ namespace pegasus
 
         // Subclass impl
         postExecute_(state);
+
+        // Check conditions to enable observer
+        disableObserver_(state);
     }
 
     void Observer::inspectInitialState_(PegasusState* state)
