@@ -52,11 +52,11 @@ namespace pegasus::cosim
         }
 
         // Capture the implicit csr reads alongside the csr_writes_
-       for (auto & [csr_num, csr_read] : csr_reads_)
+        for (auto & [csr_num, csr_read] : csr_reads_)
         {
             (void)csr_num;
-            last_event.register_reads_.emplace_back(
-                csr_read.reg_id, csr_read.getObservedValue().getByteVector());
+            last_event.register_reads_.emplace_back(csr_read.reg_id,
+                                                    csr_read.getObservedValue().getByteVector());
         }
 
         for (auto & [csr_num, csr_write] : csr_writes_)
@@ -124,21 +124,25 @@ namespace pegasus::cosim
     }
 
     /**
-    The callback for preException happens in the following order: 
+    The callback for preException happens in the following order:
 
-    - state->throwException(cause) we save the cause and then `throw ActionException`. 
+    - state->throwException(cause) we save the cause and then `throw ActionException`.
     - ActionException is caught by the running ActionGroup
-    - This triggers, `PegasusState::preException_`, which does the callback for `Observer::preException`
+    - This triggers, `PegasusState::preException_`, which does the callback for
+    `Observer::preException`
 
      */
     void CoSimObserver::preException_(PegasusState* state)
     {
         resetLastEvent_(state);
 
-        // Here the base Observer has captured the exception/fault already now we need to handle it through the CoSimObserver::preException_
+        // Here the base Observer has captured the exception/fault already now we need to handle it
+        // through the CoSimObserver::preException_
 
-        auto & last_event = last_event_.getValue(); 
-        if (interrupt_cause_.isValid()) // If we get an interrupt (TODO: Write code to raise interrupts - they are not being raised in pegasus right now)
+        auto & last_event = last_event_.getValue();
+        if (interrupt_cause_
+                .isValid()) // If we get an interrupt (TODO: Write code to raise interrupts - they
+                            // are not being raised in pegasus right now)
         {
             last_event.type_ = Event::Type::INTERRUPT;
             last_event.excp_type_ = ExcpType::INTERRUPT;
@@ -218,7 +222,8 @@ namespace pegasus::cosim
 
         if (trapped)
         {
-            // The trap redirected the PC. Without the trap, execution would have continued to the next instruction 
+            // The trap redirected the PC. Without the trap, execution would have continued to the
+            // next instruction
             last_event.is_change_of_flow_ = true;
             last_event.alternate_next_pc_ = fall_through_pc;
             return;
