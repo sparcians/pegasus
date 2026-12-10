@@ -4,6 +4,7 @@
 #include "cosim/Event.hpp"
 #include "sparta/utils/SpartaAssert.hpp"
 #include "sparta/utils/LogUtils.hpp"
+#include "sparta/utils/SpartaSharedPointer.hpp"
 
 #ifndef COSIMLOG
 #define COSIMLOG(msg) SPARTA_LOG(cosim_logger_, msg)
@@ -19,7 +20,9 @@ using CoSimCheckpointer = sparta::serialization::checkpoint::CherryPickFastCheck
 namespace pegasus
 {
     class PegasusState;
-}
+    class PegasusInst;
+    using PegasusInstPtr = sparta::SpartaSharedPointer<PegasusInst>;
+} // namespace pegasus
 
 namespace pegasus::cosim
 {
@@ -45,6 +48,10 @@ namespace pegasus::cosim
         void preException_(PegasusState*) override;
         void resetLastEvent_(PegasusState* state);
         void sendLastEvent_(PegasusState*);
+
+        static InstType determineInstType_(const PegasusInstPtr & inst);
+
+        void setChangeOfFlow_(PegasusState* state);
         void stopSim() override;
 
         sparta::log::MessageSource & cosim_logger_;

@@ -51,6 +51,14 @@ namespace pegasus::cosim
                                                      dst_reg.getObservedValue().getByteVector());
         }
 
+        // Capture the implicit csr reads alongside the csr_writes_
+        for (auto & [csr_num, csr_read] : csr_reads_)
+        {
+            (void)csr_num;
+            last_event.register_reads_.emplace_back(csr_read.reg_id,
+                                                    csr_read.getObservedValue().getByteVector());
+        }
+
         for (auto & [csr_num, csr_write] : csr_writes_)
         {
             (void)csr_num;
@@ -109,12 +117,134 @@ namespace pegasus::cosim
         sparta_assert(
             last_event.next_pc_ != last_event.curr_pc_,
             "Next PC is the same as the current PC! Check ordering of post-execute Events");
-        // TODO: for branches, is_change_of_flow_, alternate_next_pc_
+
+        setChangeOfFlow_(state);
 
         sendLastEvent_(state);
     }
 
-    void CoSimObserver::preException_(PegasusState* state) { resetLastEvent_(state); }
+    /**
+    The callback for preException happens in the following order:
+
+    - state->throwException(cause) we save the cause and then `throw ActionException`.
+    - ActionException is caught by the running ActionGroup
+    - This triggers, `PegasusState::preException_`, which does the callback for
+    `Observer::preException`
+
+     */
+    void CoSimObserver::preException_(PegasusState* state)
+    {
+        resetLastEvent_(state);
+
+        // Here the base Observer has captured the exception/fault already now we need to handle it
+        // through the CoSimObserver::preException_
+
+        auto & last_event = last_event_.getValue();
+        if (interrupt_cause_
+                .isValid()) // If we get an interrupt (TODO: Write code to raise interrupts - they
+                            // are not being raised in pegasus right now)
+        {
+            last_event.type_ = Event::Type::INTERRUPT;
+            last_event.excp_type_ = ExcpType::INTERRUPT;
+        }
+        else if (fault_cause_.isValid()) // If we get a fault
+        {
+            switch (fault_cause_.getValue())
+            {
+                case FaultCause::USER_ECALL:
+                case FaultCause::SUPERVISOR_ECALL:
+                case FaultCause::VIRTUAL_SUPERVISOR_ECALL:
+                case FaultCause::MACHINE_ECALL:
+                    last_event.excp_type_ = ExcpType::SYSTEM_CALL;
+                    break;
+                default:
+                    last_event.excp_type_ = ExcpType::FAULT;
+                    break;
+            }
+        }
+    }
+
+    InstType CoSimObserver::determineInstType_(const PegasusInstPtr & inst)
+    {
+        using ITypes = mavis::OpcodeInfo::InstructionTypes;
+        const auto & opcode_info = inst->getMavisOpcodeInfo();
+
+        if (opcode_info->isInstType(ITypes::VECTOR))
+        {
+            return InstType::VECTOR;
+        }
+        if ((opcode_info->isInstTypeAnyOf(ITypes::BRANCH, ITypes::JAL, ITypes::JALR)
+             || inst->isChangeOfFlowInst())
+            && !inst->isReturnInst())
+        {
+            return InstType::BRANCH;
+        }
+        if (opcode_info->isInstTypeAllOf(ITypes::STORE, ITypes::ATOMIC)
+            && !opcode_info->isInstType(ITypes::LOAD))
+        {
+            return InstType::STORECOND;
+        }
+        if (opcode_info->isInstType(ITypes::STORE))
+        {
+            return InstType::STORE;
+        }
+        if (opcode_info->isInstType(ITypes::LOAD))
+        {
+            return InstType::LOAD;
+        }
+        if (opcode_info->isInstTypeAnyOf(ITypes::SYSTEM, ITypes::CSR, ITypes::FENCE))
+        {
+            return InstType::MISC;
+        }
+        if (opcode_info->isInstType(ITypes::FLOAT))
+        {
+            return InstType::FLOATING_POINT;
+        }
+        if (opcode_info->isInstType(ITypes::INT))
+        {
+            return InstType::SCALAR;
+        }
+        return InstType::MISC;
+    }
+
+    void CoSimObserver::setChangeOfFlow_(PegasusState* state)
+    {
+        auto & last_event = last_event_.getValue();
+
+        const bool trapped = fault_cause_.isValid() || interrupt_cause_.isValid();
+        const bool has_opcode_size =
+            last_event.opcode_size_ != std::numeric_limits<OpcodeSize>::max();
+        const uint64_t xlen_mask =
+            (state->getXlen() == 64) ? std::numeric_limits<uint64_t>::max() : 0xffffffffull;
+        const Addr fall_through_pc =
+            has_opcode_size ? ((last_event.curr_pc_ + last_event.opcode_size_) & xlen_mask)
+                            : std::numeric_limits<Addr>::max();
+
+        if (trapped)
+        {
+            // The trap redirected the PC. Without the trap, execution would have continued to the
+            // next instruction
+            last_event.is_change_of_flow_ = true;
+            last_event.alternate_next_pc_ = fall_through_pc;
+            return;
+        }
+
+        const bool is_branch = (last_event.inst_type_ == InstType::BRANCH);
+        last_event.is_change_of_flow_ =
+            (has_opcode_size && (last_event.next_pc_ != fall_through_pc))
+            || (is_branch && state->isBranchTaken());
+
+        const auto & inst = state->getCurrentInst();
+        if (inst && is_branch
+            && inst->getMavisOpcodeInfo()->isInstType(
+                mavis::OpcodeInfo::InstructionTypes::CONDITIONAL))
+        {
+            last_event.alternate_next_pc_ =
+                last_event.is_change_of_flow_
+                    ? fall_through_pc
+                    : ((last_event.curr_pc_ + inst->getImmediate()) & xlen_mask);
+        }
+    }
 
     void CoSimObserver::resetLastEvent_(PegasusState* state)
     {
@@ -135,7 +265,7 @@ namespace pegasus::cosim
                                                                  : READ_INT_REG<RV32>(state, 10);
                 last_event.ecall_x10_changes_.preExecute(curr_x10);
             }
-            // TODO: inst_type_
+            last_event.inst_type_ = determineInstType_(inst);
         }
         else
         {
