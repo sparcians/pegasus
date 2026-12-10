@@ -13,3 +13,6 @@ IDE/backend/__pycache__/**
 IDE/editor/__pycache__/**
 .spike_commit_log
 gen/
+workloads/*/*/*.elf
+workloads/*/*/*.o
+workloads/dhrystone/bin
