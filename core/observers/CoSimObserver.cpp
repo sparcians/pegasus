@@ -182,14 +182,10 @@ namespace pegasus::cosim
         // bit set (it could have bits for vector + int turned on - or an instruction for both flow
         // + load). Storing it in a vector as we sequentially go and compare the instructions.
         static const std::vector<std::pair<ITypes, InstType>> inst_type_map = {
-            {ITypes::VECTOR, InstType::VECTOR},
-            {ITypes::BRANCH, InstType::BRANCH},
-            {ITypes::STORE, InstType::STORE},
-            {ITypes::LOAD, InstType::LOAD},
-            {ITypes::SYSTEM, InstType::MISC},
-            {ITypes::CSR, InstType::MISC},
-            {ITypes::FENCE, InstType::MISC},
-            {ITypes::FLOAT, InstType::FLOATING_POINT},
+            {ITypes::VECTOR, InstType::VECTOR}, {ITypes::BRANCH, InstType::BRANCH},
+            {ITypes::STORE, InstType::STORE},   {ITypes::LOAD, InstType::LOAD},
+            {ITypes::SYSTEM, InstType::MISC},   {ITypes::CSR, InstType::MISC},
+            {ITypes::FENCE, InstType::MISC},    {ITypes::FLOAT, InstType::FLOATING_POINT},
             {ITypes::INT, InstType::SCALAR},
         };
 
