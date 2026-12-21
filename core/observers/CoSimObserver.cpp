@@ -10,6 +10,9 @@
 #include "sparta/serialization/checkpoint/CherryPickFastCheckpointer.hpp"
 #include "softfloat.h"
 
+#include <utility>
+#include <vector>
+
 namespace pegasus::cosim
 {
     CoSimObserver::CoSimObserver(sparta::log::MessageSource & cosim_logger,
@@ -169,81 +172,55 @@ namespace pegasus::cosim
         using ITypes = mavis::OpcodeInfo::InstructionTypes;
         const auto & opcode_info = inst->getMavisOpcodeInfo();
 
-        if (opcode_info->isInstType(ITypes::VECTOR))
-        {
-            return InstType::VECTOR;
-        }
-        if ((opcode_info->isInstTypeAnyOf(ITypes::BRANCH, ITypes::JAL, ITypes::JALR)
-             || inst->isChangeOfFlowInst())
-            && !inst->isReturnInst())
-        {
-            return InstType::BRANCH;
-        }
-        if (opcode_info->isInstTypeAllOf(ITypes::STORE, ITypes::ATOMIC)
-            && !opcode_info->isInstType(ITypes::LOAD))
+        // sc.w and sc.d are the only two instructions that are both store and atomic in nature
+        if (opcode_info->isInstTypeAllOf(ITypes::STORE, ITypes::ATOMIC))
         {
             return InstType::STORECOND;
         }
-        if (opcode_info->isInstType(ITypes::STORE))
+
+        // Mavis stores the instruction types as bits, and one instruction can have more than one
+        // bit set (it could have bits for vector + int turned on - or an instruction for both flow
+        // + load). Storing it in a vector as we sequentially go and compare the instructions.
+        static const std::vector<std::pair<ITypes, InstType>> inst_type_map = {
+            {ITypes::VECTOR, InstType::VECTOR},
+            {ITypes::BRANCH, InstType::BRANCH},
+            {ITypes::STORE, InstType::STORE},
+            {ITypes::LOAD, InstType::LOAD},
+            {ITypes::SYSTEM, InstType::MISC},
+            {ITypes::CSR, InstType::MISC},
+            {ITypes::FENCE, InstType::MISC},
+            {ITypes::FLOAT, InstType::FLOATING_POINT},
+            {ITypes::INT, InstType::SCALAR},
+        };
+
+        for (const auto & [mavis_type, pegasus_type] : inst_type_map)
         {
-            return InstType::STORE;
-        }
-        if (opcode_info->isInstType(ITypes::LOAD))
-        {
-            return InstType::LOAD;
-        }
-        if (opcode_info->isInstTypeAnyOf(ITypes::SYSTEM, ITypes::CSR, ITypes::FENCE))
-        {
-            return InstType::MISC;
-        }
-        if (opcode_info->isInstType(ITypes::FLOAT))
-        {
-            return InstType::FLOATING_POINT;
-        }
-        if (opcode_info->isInstType(ITypes::INT))
-        {
-            return InstType::SCALAR;
+            if (opcode_info->isInstType(mavis_type))
+            {
+                return pegasus_type;
+            }
         }
         return InstType::MISC;
     }
 
     void CoSimObserver::setChangeOfFlow_(PegasusState* state)
     {
-        auto & last_event = last_event_.getValue();
-
-        const bool trapped = fault_cause_.isValid() || interrupt_cause_.isValid();
-        const bool has_opcode_size =
-            last_event.opcode_size_ != std::numeric_limits<OpcodeSize>::max();
-        const uint64_t xlen_mask =
-            (state->getXlen() == 64) ? std::numeric_limits<uint64_t>::max() : 0xffffffffull;
-        const Addr fall_through_pc =
-            has_opcode_size ? ((last_event.curr_pc_ + last_event.opcode_size_) & xlen_mask)
-                            : std::numeric_limits<Addr>::max();
-
-        if (trapped)
+        auto & last_event = last_event_.getValue(); // This is a valid event
+        // No interrupts are raised right now
+        bool is_trapped = fault_cause_.isValid() || interrupt_cause_.isValid();
+        if (is_trapped)
         {
-            // The trap redirected the PC. Without the trap, execution would have continued to the
-            // next instruction
             last_event.is_change_of_flow_ = true;
-            last_event.alternate_next_pc_ = fall_through_pc;
             return;
         }
-
-        const bool is_branch = (last_event.inst_type_ == InstType::BRANCH);
-        last_event.is_change_of_flow_ =
-            (has_opcode_size && (last_event.next_pc_ != fall_through_pc))
-            || (is_branch && state->isBranchTaken());
-
         const auto & inst = state->getCurrentInst();
-        if (inst && is_branch
-            && inst->getMavisOpcodeInfo()->isInstType(
-                mavis::OpcodeInfo::InstructionTypes::CONDITIONAL))
+        if (inst == nullptr)
         {
-            last_event.alternate_next_pc_ =
-                last_event.is_change_of_flow_
-                    ? fall_through_pc
-                    : ((last_event.curr_pc_ + inst->getImmediate()) & xlen_mask);
+            return;
         }
+        auto fall_through_pc = last_event.curr_pc_ + inst->getOpcodeSize();
+        bool branch_taken = last_event.inst_type_ == InstType::BRANCH && state->isBranchTaken();
+        last_event.is_change_of_flow_ = (last_event.next_pc_ != fall_through_pc) || branch_taken;
     }
 
     void CoSimObserver::resetLastEvent_(PegasusState* state)
