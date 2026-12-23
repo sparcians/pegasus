@@ -1099,8 +1099,8 @@ namespace pegasus::cosim
         // E.g. a default-constructed accessor
         if (!evt_pipeline_)
         {
-            sparta_assert(!must_exist,
-                          "EventAccessor for euid " << euid_ << " has no event and no event pipeline");
+            sparta_assert(!must_exist, "EventAccessor for euid "
+                                           << euid_ << " has no event and no event pipeline");
             return nullptr;
         }
 

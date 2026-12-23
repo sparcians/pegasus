@@ -195,7 +195,8 @@ namespace pegasus::cosim
             return *this;
         }
 
-        /// The finished (done) event. The builder can keep being used, e.g. to build similar events.
+        /// The finished (done) event. The builder can keep being used, e.g. to build similar
+        /// events.
         std::shared_ptr<const Event> build() const
         {
             auto event = std::make_shared<Event>(event_);
