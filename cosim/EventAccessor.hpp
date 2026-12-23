@@ -28,6 +28,10 @@ namespace pegasus::cosim
         {
         }
 
+        /// An accessor for an Event that is not in an event pipeline, e.g. one that a model other
+        /// than Pegasus built with EventBuilder. The accessor shares ownership of the Event.
+        explicit EventAccessor(std::shared_ptr<const Event> event);
+
         EventAccessor() = default;
         EventAccessor(const EventAccessor & other) = default;
         EventAccessor(EventAccessor && other) = default;
