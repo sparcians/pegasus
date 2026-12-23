@@ -155,7 +155,7 @@ namespace pegasus::cosim
         EventBuilder & addMemoryRead(MemAccessSource source, Addr paddr, Addr vaddr, size_t size,
                                      uint64_t value)
         {
-            return addMemoryRead(source, paddr, vaddr, size, toBytes_(value, size));
+            return addMemoryRead(source, paddr, vaddr, size, convertToByteVector(value, size));
         }
 
         /// Memory write of size bytes; value and prev_value hold the bytes written and the bytes
@@ -172,7 +172,7 @@ namespace pegasus::cosim
         EventBuilder & addMemoryWrite(MemAccessSource source, Addr paddr, Addr vaddr, size_t size,
                                       uint64_t value)
         {
-            return addMemoryWrite(source, paddr, vaddr, size, toBytes_(value, size));
+            return addMemoryWrite(source, paddr, vaddr, size, convertToByteVector(value, size));
         }
 
         /// LR/SC reservation address before and after the event
@@ -204,15 +204,6 @@ namespace pegasus::cosim
         }
 
       private:
-        static std::vector<uint8_t> toBytes_(uint64_t value, size_t size)
-        {
-            sparta_assert(size <= sizeof(value), "Memory access of " << size
-                                                                     << " bytes needs a byte vector");
-            std::vector<uint8_t> bytes = convertToByteVector(value);
-            bytes.resize(size);
-            return bytes;
-        }
-
         Event event_;
     };
 } // namespace pegasus::cosim

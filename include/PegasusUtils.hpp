@@ -28,6 +28,17 @@ namespace pegasus
         return byte_vector;
     }
 
+    // Convert the lowest num_bytes bytes of a value to a byte vector, e.g. for a memory access
+    // whose size is only known at run time
+    inline std::vector<uint8_t> convertToByteVector(uint64_t value, size_t num_bytes)
+    {
+        sparta_assert(num_bytes <= sizeof(value),
+                      "Cannot convert a 64-bit value to " << num_bytes << " bytes");
+        std::vector<uint8_t> byte_vector(num_bytes);
+        std::memcpy(byte_vector.data(), &value, num_bytes);
+        return byte_vector;
+    }
+
     template <typename T> inline T convertFromByteVector(const std::vector<uint8_t> & byte_vector)
     {
         T value;
