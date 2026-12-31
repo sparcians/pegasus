@@ -29,7 +29,8 @@ namespace pegasus::cosim
      *
      * Fields that are not set keep the same defaults as in a default-constructed Event (e.g. no
      * opcode, no exception). Fields that only make sense inside Pegasus (simulation state UID,
-     * architectural ID, SoftFloat state, extension changes) cannot be set.
+     * region of interest, architectural ID, SoftFloat state, ecall x10 changes, extension
+     * changes) cannot be set. checkEventMembers_() lists every Event member and what sets it.
      */
     class EventBuilder
     {
@@ -205,6 +206,57 @@ namespace pegasus::cosim
         }
 
       private:
+        /*!
+         * Fails to compile when a data member is added to or removed from Event: a structured
+         * binding must name every member. When it fails, decide whether EventBuilder needs a
+         * setter for the new member (and a test in EventBuilder_test.cpp), then update this list.
+         * The names follow Event's declaration order, and each comment says what sets the
+         * member, or "Pegasus only" for members other models cannot set.
+         *
+         * Never called: the check happens when the header is compiled.
+         */
+        static void checkEventMembers_(Event & event)
+        {
+            [[maybe_unused]] auto & [event_uid,                      // constructor
+                                     sim_state_current_uid,          // Pegasus only
+                                     type,                           // constructor
+                                     core_id,                        // constructor
+                                     hart_id,                        // constructor
+                                     done,                           // build()
+                                     workload_exit_code,             // setWorkloadExitCode()
+                                     is_in_region_of_interest,       // Pegasus only
+                                     is_entering_region_of_interest, // Pegasus only
+                                     is_exiting_region_of_interest,  // Pegasus only
+                                     arch_id,                        // Pegasus only
+                                     opcode,                         // setOpcode()
+                                     opcode_size,                    // setOpcode()
+                                     inst_type,                      // setInstType()
+                                     is_change_of_flow,              // setChangeOfFlow()
+                                     curr_pc,                        // setPc()
+                                     next_pc,                        // setPc()
+                                     alternate_next_pc,              // setChangeOfFlow()
+                                     curr_priv,                      // setPrivilegeMode()
+                                     next_priv,                      // setPrivilegeMode()
+                                     curr_ldst_priv,                 // setLdStPrivilegeMode()
+                                     next_ldst_priv,                 // setLdStPrivilegeMode()
+                                     excp_type,                      // setException()
+                                     excp_code,                      // setException()
+                                     prev_excp_code,                 // setPrevExceptionCode()
+                                     inst_csr,                       // setCsr()
+                                     start_reservation,              // setStartReservation()
+                                     end_reservation,                // setEndReservation()
+                                     start_softfloat_flags,          // Pegasus only
+                                     end_softfloat_flags,            // Pegasus only
+                                     register_reads,                 // addRegisterRead()
+                                     register_writes,                // addRegisterWrite()
+                                     memory_reads,                   // addMemoryRead()
+                                     memory_writes,                  // addMemoryWrite()
+                                     ecall_x10_changes,              // Pegasus only
+                                     extension_changes,              // Pegasus only
+                                     dasm_string                     // setDisassembly()
+            ] = event;
+        }
+
         Event event_;
     };
 } // namespace pegasus::cosim
