@@ -3,6 +3,7 @@
 #include "include/PegasusTypes.hpp"
 
 #include <cinttypes>
+#include <limits>
 #include <memory>
 
 namespace pegasus::cosim
@@ -26,6 +27,10 @@ namespace pegasus::cosim
             evt_pipeline_(evt_pipeline)
         {
         }
+
+        /// An accessor for an Event that is not in an event pipeline, e.g. one that a model other
+        /// than Pegasus built with EventBuilder. The accessor shares ownership of the Event.
+        explicit EventAccessor(std::shared_ptr<const Event> event);
 
         EventAccessor() = default;
         EventAccessor(const EventAccessor & other) = default;
@@ -66,11 +71,11 @@ namespace pegasus::cosim
         size_t getNumFromPipeline() const { return num_from_pipeline_; }
 
       private:
-        uint64_t euid_;
-        CoreId core_id_;
-        HartId hart_id_;
+        uint64_t euid_ = std::numeric_limits<uint64_t>::max();
+        CoreId core_id_ = std::numeric_limits<CoreId>::max();
+        HartId hart_id_ = std::numeric_limits<HartId>::max();
         CoSimEventPipeline* evt_pipeline_ = nullptr;
-        std::shared_ptr<Event> recreated_evt_;
+        std::shared_ptr<const Event> recreated_evt_;
         size_t num_from_disk_ = 0;
         size_t num_from_cache_ = 0;
         size_t num_from_pipeline_ = 0;

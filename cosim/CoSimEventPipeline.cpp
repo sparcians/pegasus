@@ -1078,6 +1078,15 @@ namespace pegasus::cosim
         last_event_window.overwriteLastWindow(db_mgr_);
     }
 
+    EventAccessor::EventAccessor(std::shared_ptr<const Event> event) :
+        euid_(event ? event->getEuid() : Event::INVALID_EVENT_UID),
+        core_id_(event ? event->getCoreId() : std::numeric_limits<CoreId>::max()),
+        hart_id_(event ? event->getHartId() : std::numeric_limits<HartId>::max()),
+        recreated_evt_(std::move(event))
+    {
+        sparta_assert(recreated_evt_, "EventAccessor needs an Event");
+    }
+
     const Event* EventAccessor::operator->() { return get(); }
 
     const Event* EventAccessor::get(bool must_exist)
@@ -1085,6 +1094,14 @@ namespace pegasus::cosim
         if (recreated_evt_)
         {
             return recreated_evt_.get();
+        }
+
+        // E.g. a default-constructed accessor
+        if (!evt_pipeline_)
+        {
+            sparta_assert(!must_exist, "EventAccessor for euid "
+                                           << euid_ << " has no event and no event pipeline");
+            return nullptr;
         }
 
         if (auto evt = evt_pipeline_->getEventFromCache_(euid_))

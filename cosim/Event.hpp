@@ -22,6 +22,7 @@ namespace pegasus::cosim
 {
     class CoSimEventPipeline;
     class CoSimObserver;
+    class EventBuilder;
     class CoSimEventReplayer;
 
     /*!
@@ -513,6 +514,7 @@ namespace pegasus::cosim
         friend class CoSimEventPipeline;
         friend class EventCompressorStage;
         friend class CoSimEventReplayer;
+        friend class EventBuilder; //!< For models other than Pegasus to create Events
     };
 
     inline std::ostream & operator<<(std::ostream & os, const Event::Type & type)
